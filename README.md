@@ -52,23 +52,35 @@ budget-tracker/
 
 ## Getting started
 
-### What you need
+### Run with Docker
+
+With Docker installed, start the database, API and frontend together:
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:5173. The API is at http://localhost:8000. Data is kept in the `db-data` volume; `docker compose down -v` deletes it.
+
+### Run locally
+
+#### What you need
 
 - Python 3.12 or later
 - Node.js 20 or later
 - PostgreSQL, running on `localhost:5432`
 
-### 1. Create the database
+#### 1. Create the database
 
 ```bash
 createdb -U postgres expense
 ```
 
-The backend connects as the `postgres` user to a database named `expense`. To use something else, change `DATABASE_URL` in [backend/database.py](backend/database.py).
+The backend connects as the `postgres` user to a database named `expense`. To use something else, set the `DATABASE_URL` environment variable.
 
 The tables are created automatically the first time the API starts.
 
-### 2. Start the backend
+#### 2. Start the backend
 
 ```bash
 cd backend
@@ -80,7 +92,7 @@ uvicorn Main:app --reload
 
 The API runs at http://127.0.0.1:8000. Interactive docs are at http://127.0.0.1:8000/docs.
 
-### 3. Start the frontend
+#### 3. Start the frontend
 
 In a second terminal:
 
@@ -98,7 +110,7 @@ Open http://localhost:5173.
 | Variable | Where | Default | What it does |
 |---|---|---|---|
 | `VITE_API_BASE_URL` | `frontend/.env` | `http://127.0.0.1:8000` | Address of the backend API |
-| `DATABASE_URL` | `backend/database.py` | `postgresql+psycopg2://postgres@localhost:5432/expense` | PostgreSQL connection |
+| `DATABASE_URL` | Backend environment | `postgresql+psycopg2://postgres@localhost:5432/expense` | PostgreSQL connection |
 
 The backend only accepts browser requests from `http://localhost:5173` and `http://127.0.0.1:5173`. If you run the frontend somewhere else, add its address to `allow_origins` in [backend/Main.py](backend/Main.py).
 
