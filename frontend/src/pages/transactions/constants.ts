@@ -38,3 +38,6 @@ export const RECEIPT_ACCEPT = 'image/*,application/pdf'
 
 export const DESCRIPTION_MAX_LENGTH = 120
 export const NOTES_MAX_LENGTH = 500
+
+/** Subtitle under "Transactions"; the current filter period is added after it once there are transactions. */
+export const TRANSACTIONS_PAGE_SUBTITLE = 'Every rupee in and out'

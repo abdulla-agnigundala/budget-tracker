@@ -4,7 +4,6 @@ import { PageContainer } from '../../components/layout/PageContainer'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Button } from '../../components/ui/Button'
 import { RadioGroup } from '../../components/ui/RadioGroup'
-import { Skeleton } from '../../components/ui/Skeleton'
 import { ROUTES } from '../../constants/routes'
 import { downloadTextFile, toCsv } from '../../lib/csv'
 import { todayIsoDate } from '../../lib/date'
@@ -20,7 +19,7 @@ import { useGetTransactionsQuery } from '../../services/transactionsApi'
 import type { Transaction } from '../../types/transaction'
 import { IncomeExpenseChart } from './components/IncomeExpenseChart'
 import { IncomeExpenseChartLoading } from './components/IncomeExpenseChartLoading'
-import { ReportsLoading } from './components/ReportsLoading'
+import { ReportsActionsLoading, ReportsLoading } from './components/ReportsLoading'
 import { EmptyPeriodCard, NoIncomeCard, NoReportCard, ReportErrorCard } from './components/ReportStates'
 import { ReportSummaryCards } from './components/ReportSummaryCards'
 import { ReportTable } from './components/ReportTable'
@@ -146,14 +145,7 @@ export default function ReportsPage() {
 
   const renderActions = () => {
     if (transactionsQuery.isError) return null
-    if (isLoading) {
-      return (
-        <div aria-hidden="true" className="flex gap-3 animate-pulse motion-reduce:animate-none">
-          <Skeleton shape="control" className="h-12 w-80 max-w-[60vw]" />
-          <Skeleton shape="control" className="h-12 w-40" />
-        </div>
-      )
-    }
+    if (isLoading) return <ReportsActionsLoading />
     return (
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <span id={periodLabelId} className="sr-only">

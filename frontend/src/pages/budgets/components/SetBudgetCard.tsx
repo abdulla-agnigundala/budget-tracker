@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react'
 import { AlertCircleIcon, BellIcon, CheckCircleIcon, TagIcon } from '../../../components/icons'
 import { Button } from '../../../components/ui/Button'
-import { Card } from '../../../components/ui/Card'
 import { Checkbox } from '../../../components/ui/Checkbox'
 import { Field } from '../../../components/ui/Field'
 import { Input } from '../../../components/ui/Input'
 import { Select, type SelectOption } from '../../../components/ui/Select'
 import { SelectAddOption } from '../../../components/ui/SelectAddOption'
-import { Skeleton } from '../../../components/ui/Skeleton'
 import { formatCurrency } from '../../../lib/format'
 import { BUDGET_PERIOD_OPTIONS, BUDGET_PERIOD_UNITS } from '../constants'
 import type { useBudgetForm } from '../hooks/useBudgetForm'
 import { getPeriodLabel, parseAlertPercent } from '../utils/budgetForm'
+import { SetBudgetFieldsSkeleton } from './BudgetsLoading'
+import { SetBudgetCardFrame } from './SetBudgetCardFrame'
 
 interface SetBudgetCardProps {
   form: ReturnType<typeof useBudgetForm>
@@ -29,34 +29,12 @@ interface SetBudgetCardProps {
   isLoading: boolean
 }
 
-const FIELD_LABEL_WIDTHS = ['w-[24%]', 'w-[37%]', 'w-[19%]', 'w-[27%]']
-
 /** The side panel for adding a budget. */
 export function SetBudgetCard({ isLoading, ...formProps }: SetBudgetCardProps) {
   return (
-    <Card clip={false} className="p-5 tablet:p-6">
-      <h2 className="font-display text-section font-semibold text-ink">Set a budget</h2>
-      <p className="mt-1 text-[0.875rem] leading-5 text-ink-muted">Get alerted before you overspend.</p>
-      {isLoading ? (
-        <SetBudgetSkeleton />
-      ) : (
-        <SetBudgetForm {...formProps} />
-      )}
-    </Card>
-  )
-}
-
-function SetBudgetSkeleton() {
-  return (
-    <div aria-hidden="true" className="mt-5 flex flex-col gap-5 animate-pulse motion-reduce:animate-none">
-      {FIELD_LABEL_WIDTHS.map((width) => (
-        <div key={width} className="flex flex-col gap-2.5">
-          <Skeleton className={`h-3 ${width}`} />
-          <Skeleton shape="control" className="h-11 w-full" />
-        </div>
-      ))}
-      <Skeleton shape="control" className="mt-1 h-11 w-full" />
-    </div>
+    <SetBudgetCardFrame>
+      {isLoading ? <SetBudgetFieldsSkeleton /> : <SetBudgetForm {...formProps} />}
+    </SetBudgetCardFrame>
   )
 }
 
