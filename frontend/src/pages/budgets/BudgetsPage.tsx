@@ -63,7 +63,11 @@ export default function BudgetsPage() {
   const totals = useMemo(() => getBudgetTotals(budgets, progress), [budgets, progress])
 
   const categoryOptions = useMemo<SelectOption[]>(
-    () => savedCategories.map((category) => ({ value: category.name, label: category.name })),
+    // Budgets limit spending, so only expense categories are offered.
+    () =>
+      savedCategories
+        .filter((category) => category.type === 'expense')
+        .map((category) => ({ value: category.name, label: category.name })),
     [savedCategories],
   )
 
@@ -169,7 +173,6 @@ export default function BudgetsPage() {
         <SetBudgetCard
           form={form}
           categoryOptions={categoryOptions}
-          onAddCategory={(name) => void addCategory(name)}
           categoriesError={categoriesQuery.isError ? getApiErrorMessage(categoriesQuery.error) : null}
           alertOptions={alertOptions}
           onAddAlert={(percent) => void addAlert(percent)}

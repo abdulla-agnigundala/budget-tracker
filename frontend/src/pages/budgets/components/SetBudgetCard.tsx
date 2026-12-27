@@ -15,9 +15,8 @@ import { getPeriodLabel, parseAlertPercent } from '../utils/budgetForm'
 
 interface SetBudgetCardProps {
   form: ReturnType<typeof useBudgetForm>
+  /** The saved expense categories. New ones are added in Settings. */
   categoryOptions: readonly SelectOption[]
-  /** Adds a category from the menu's "New category" row and selects it. */
-  onAddCategory: (name: string) => void
   /** Why the saved categories couldn't be loaded, if they couldn't. */
   categoriesError: string | null
   /** The saved alert levels, as "Alert me at" choices. */
@@ -94,7 +93,6 @@ type SetBudgetFormProps = Omit<SetBudgetCardProps, 'isLoading'>
 function SetBudgetForm({
   form,
   categoryOptions,
-  onAddCategory,
   categoriesError,
   alertOptions,
   onAddAlert,
@@ -125,18 +123,9 @@ function SetBudgetForm({
               <MenuEmptyMessage
                 icon={<TagIcon className="size-6" strokeWidth={2} />}
                 title="No categories yet"
-                hint="Create one below to set a budget for it."
+                hint="Add one in Settings, then set a budget for it."
                 error={categoriesError}
                 errorTitle="Couldn’t load categories"
-              />
-            }
-            footer={
-              <SelectAddOption
-                label="New category"
-                inputLabel="New category name"
-                placeholder="e.g. Education"
-                startOpen={categoryOptions.length === 0}
-                onAdd={onAddCategory}
               />
             }
           />

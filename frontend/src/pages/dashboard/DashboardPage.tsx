@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { PlusIcon } from '../../components/icons'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { PageHeader } from '../../components/layout/PageHeader'
@@ -33,7 +33,6 @@ import {
   getBudgetOverview,
   formatDayRange,
   getMonthName,
-  getMonthOptions,
   getMonthStart,
   toMonthSpending,
 } from './utils/dashboard'
@@ -81,9 +80,7 @@ export default function DashboardPage() {
   const isLoading = transactionsQuery.isLoading || budgetsQuery.isLoading
 
   const [today] = useState(todayIsoDate)
-  const [month, setMonth] = useState(() => getMonthStart(today))
-  const monthOptions = useMemo(() => getMonthOptions(today), [today])
-  const monthLabelId = useId()
+  const month = getMonthStart(today)
 
   const summary = useMemo(
     () => buildDashboard(transactions, budgets, month, today),

@@ -29,7 +29,11 @@ export default function AddTransactionPage() {
   // Expense categories are exactly the saved ones (GET /categories), the same list budgets use.
   const categoriesQuery = useGetCategoriesQuery()
   const savedCategories = categoriesQuery.data ?? NO_CATEGORIES
-  const expenseCategories = useMemo(() => savedCategories.map((category) => category.name), [savedCategories])
+  // Income categories saved in Settings don't belong in the expense list.
+  const expenseCategories = useMemo(
+    () => savedCategories.filter((category) => category.type === 'expense').map((category) => category.name),
+    [savedCategories],
+  )
 
   const form = useAddTransactionForm((saved) => {
     navigate(ROUTES.transactions.path, { state: createAddedTransactionState(saved) })
