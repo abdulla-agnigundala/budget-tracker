@@ -1,0 +1,9 @@
+#!/bin/sh
+# Stops pushes to main or dev: those change only through pull requests.
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/dev)
+      echo "✖ Don't push straight to '${remote_ref#refs/heads/}'. Push your branch and open a pull request."
+      exit 1 ;;
+  esac
+done

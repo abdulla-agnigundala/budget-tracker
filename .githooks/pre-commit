@@ -1,0 +1,34 @@
+#!/bin/sh
+# Runs before every commit. Skip in an emergency with: git commit --no-verify
+
+branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+case "$branch" in
+  main|dev)
+    echo "✖ Don't commit straight to '$branch'. Make a branch first:"
+    echo "    git switch -c feature/<name>"
+    exit 1 ;;
+esac
+
+root=$(git rev-parse --show-toplevel)
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+failed=0
+
+if echo "$staged" | grep -q '^frontend/'; then
+  echo "▸ Frontend: lint (oxlint)"
+  (cd "$root/frontend" && npx --no-install oxlint --deny-warnings) || failed=1
+  echo "▸ Frontend: type check (tsc)"
+  (cd "$root/frontend" && npx --no-install tsc -b) || failed=1
+fi
+
+py_files=$(echo "$staged" | grep '^backend/.*\.py$')
+if [ -n "$py_files" ]; then
+  echo "▸ Backend: Python syntax check"
+  py="$root/backend/myenv/bin/python"
+  [ -x "$py" ] || py=python3
+  (cd "$root" && echo "$py_files" | xargs "$py" -m py_compile) || failed=1
+fi
+
+if [ $failed -ne 0 ]; then
+  echo "✖ Checks failed — commit stopped. Fix the issues above and try again."
+  exit 1
+fi
