@@ -1,18 +1,22 @@
+import { useState } from 'react'
 import { PencilIcon, PlusIcon, TrashIcon } from '../../../components/icons'
 import { Button } from '../../../components/ui/Button'
 import { IconButton } from '../../../components/ui/IconButton'
 import { cn } from '../../../lib/cn'
 import { SETTINGS_CATEGORIES } from '../constants'
+import { AddCategoryDialog } from './AddCategoryDialog'
 import { SettingsCard } from './SettingsCard'
 
-/** Every category with its type. UI only: Add, edit and delete don't do anything yet. */
+/** Every category with its type. UI only: Add category opens its dialog; edit and delete don't do anything yet. */
 export function CategoriesSection({ id }: { id: string }) {
+  const [isAdding, setIsAdding] = useState(false)
+
   return (
     <SettingsCard
       id={id}
       title="Categories"
       action={
-        <Button variant="secondary" icon={PlusIcon} className="h-10 px-4">
+        <Button variant="secondary" icon={PlusIcon} className="h-10 px-4" onClick={() => setIsAdding(true)}>
           Add category
         </Button>
       }
@@ -30,6 +34,7 @@ export function CategoriesSection({ id }: { id: string }) {
           </li>
         ))}
       </ul>
+      <AddCategoryDialog open={isAdding} onClose={() => setIsAdding(false)} />
     </SettingsCard>
   )
 }
