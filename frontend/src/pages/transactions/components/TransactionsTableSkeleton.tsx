@@ -1,4 +1,8 @@
+import { PageContainer } from '../../../components/layout/PageContainer'
+import { PageHeader } from '../../../components/layout/PageHeader'
 import { Card } from '../../../components/ui/Card'
+import { ROUTES } from '../../../constants/routes'
+import { TRANSACTIONS_PAGE_SUBTITLE } from '../constants'
 
 const PLACEHOLDER_ROWS = 5
 
@@ -19,5 +23,18 @@ export function TransactionsTableSkeleton() {
         ))}
       </div>
     </Card>
+  )
+}
+
+/**
+ * The Transactions page as it first appears while transactions load. Also shown while the
+ * page's code downloads, so a refresh shows one loader.
+ */
+export function TransactionsPageLoading() {
+  return (
+    <PageContainer width="wide">
+      <PageHeader title={ROUTES.transactions.title} subtitle={TRANSACTIONS_PAGE_SUBTITLE} />
+      <TransactionsTableSkeleton />
+    </PageContainer>
   )
 }

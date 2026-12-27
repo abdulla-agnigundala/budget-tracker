@@ -1,7 +1,12 @@
+import { PageContainer } from '../../../components/layout/PageContainer'
+import { PageHeader } from '../../../components/layout/PageHeader'
 import { Card } from '../../../components/ui/Card'
 import { Skeleton } from '../../../components/ui/Skeleton'
 import { StatCardSkeleton } from '../../reports/components/ReportSummaryCardsLoading'
+import { ROUTES } from '../../../constants/routes'
+import { todayIsoDate } from '../../../lib/date'
 import { SKELETON_BAR_HEIGHTS, SKELETON_CATEGORY_ROWS, SKELETON_TRANSACTION_ROWS } from '../constants'
+import { getMonthName, getMonthStart } from '../utils/dashboard'
 
 const PULSE = 'animate-pulse motion-reduce:animate-none'
 /** Name and amount widths for the category rows, so they don't look identical. */
@@ -100,5 +105,25 @@ export function DashboardLoading() {
         </div>
       </Card>
     </div>
+  )
+}
+
+/**
+ * The Dashboard as it first appears while transactions and budgets load: real header, skeleton
+ * everywhere else. Also shown while the page's code downloads, so a refresh shows one loader.
+ */
+export function DashboardPageLoading() {
+  return (
+    <PageContainer width="wide">
+      <PageHeader
+        eyebrow={ROUTES.dashboard.title}
+        title={`${getMonthName(getMonthStart(todayIsoDate()))} overview`}
+        subtitle={<DashboardSubtitleLoading />}
+        actions={<DashboardActionsLoading />}
+      />
+      <div aria-busy="true">
+        <DashboardLoading />
+      </div>
+    </PageContainer>
   )
 }

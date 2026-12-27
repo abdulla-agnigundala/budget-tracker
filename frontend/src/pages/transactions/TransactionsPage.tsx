@@ -18,8 +18,7 @@ import { useTransactionList } from './hooks/useTransactionList'
 import { exportTransactionsCsv } from './utils/exportTransactions'
 import { describePeriodHeading, filterTransactions } from './utils/transactionFilters'
 import { readAddedTransaction } from './utils/addedTransactionState'
-
-const PAGE_SUBTITLE = 'Every rupee in and out'
+import { TRANSACTIONS_PAGE_SUBTITLE } from './constants'
 
 // Stable fallback so the list hook's memos don't rerun on every render while loading.
 const NO_TRANSACTIONS: readonly Transaction[] = []
@@ -89,7 +88,7 @@ export default function TransactionsPage() {
     <PageContainer width="wide">
       <PageHeader
         title={ROUTES.transactions.title}
-        subtitle={period ? `${PAGE_SUBTITLE}, ${period}` : PAGE_SUBTITLE}
+        subtitle={period ? `${TRANSACTIONS_PAGE_SUBTITLE}, ${period}` : TRANSACTIONS_PAGE_SUBTITLE}
         actions={
           hasTransactions && (
             <TransactionsHeaderActions

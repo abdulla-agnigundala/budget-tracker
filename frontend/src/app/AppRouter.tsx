@@ -3,6 +3,7 @@ import { AppLayout } from '../components/layout/AppLayout'
 import { PageLoader } from '../components/ui/PageLoader'
 import { APP_NAME, FALLBACK_ROUTE, ROUTES, type RouteKey } from '../constants/routes'
 import { navigate, usePathname } from '../router/history'
+import { RouteFallback } from './RouteFallback'
 import { RouteOutlet } from './RouteOutlet'
 
 const ROUTE_KEYS = Object.keys(ROUTES) as RouteKey[]
@@ -25,8 +26,11 @@ export function AppRouter() {
 
   return (
     <AppLayout activePath={pathname}>
-      {/* Keyed by route so a page that is still loading never shows the previous page. */}
-      <Suspense key={routeKey} fallback={<PageLoader />}>
+      {/*
+        Keyed by route so a page that is still loading never shows the previous page.
+        The fallback matches the page's own loading skeleton, so there's no switch between two loaders.
+      */}
+      <Suspense key={routeKey} fallback={routeKey ? <RouteFallback routeKey={routeKey} /> : <PageLoader />}>
         {routeKey ? <RouteOutlet routeKey={routeKey} /> : <PageLoader />}
       </Suspense>
     </AppLayout>
