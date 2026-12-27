@@ -54,10 +54,18 @@ class Budget(BudgetCreate):
 
 
 # category
+CategoryType = Literal["expense", "income"]  # spelled like a transaction's type
+# The colours offered in the Add category dialog
+CategoryColor = Literal["teal-dark", "teal", "mint", "rust", "orange", "purple", "blue", "slate"]
+
+
 class CategoryCreate(BaseModel):
     """Fields the client sends when creating a category (no id)."""
 
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+    # Defaults match the database's, so a client that sends only a name still works
+    type: CategoryType = "expense"
+    color: CategoryColor = "slate"
 
 
 class Category(CategoryCreate):

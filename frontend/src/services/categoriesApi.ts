@@ -5,7 +5,7 @@ import { API_TAGS, baseApi } from './baseApi'
 const CATEGORIES_LIST_TAG = { type: API_TAGS.category, id: 'LIST' } as const
 
 function toCategory(dto: CategoryDto): Category {
-  return { id: dto.id, name: dto.name }
+  return { id: dto.id, name: dto.name, type: dto.type, color: dto.color }
 }
 
 export const categoriesApi = baseApi.injectEndpoints({

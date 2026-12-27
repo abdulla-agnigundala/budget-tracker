@@ -57,6 +57,10 @@ class CategoryDB(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+    # "expense" or "income", spelled like a transaction's type
+    type: Mapped[str] = mapped_column(String, nullable=False, server_default="expense")
+    # Colour id from the Add category dialog, e.g. "purple"; existing rows get the neutral "slate"
+    color: Mapped[str] = mapped_column(String, nullable=False, server_default="slate")
 
 
 class AlertDB(Base):

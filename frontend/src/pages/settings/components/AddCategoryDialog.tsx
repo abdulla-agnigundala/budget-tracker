@@ -1,20 +1,28 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
+import { AlertCircleIcon } from '../../../components/icons'
 import { Button } from '../../../components/ui/Button'
 import { Dialog } from '../../../components/ui/Dialog'
 import { Field } from '../../../components/ui/Field'
 import { Input } from '../../../components/ui/Input'
 import { RadioGroup } from '../../../components/ui/RadioGroup'
 import { cn } from '../../../lib/cn'
-import { CATEGORY_COLOURS, CATEGORY_TYPE_OPTIONS, SETTINGS_CATEGORIES } from '../constants'
-import type { CategoryColour, CategoryType } from '../types'
+import { getApiErrorMessage, getApiFieldErrors } from '../../../services/apiError'
+import { useCreateCategoryMutation } from '../../../services/categoriesApi'
+import type { Category, CategoryColor, CategoryType } from '../../../types/category'
+import { CATEGORY_COLOURS, CATEGORY_TYPE_OPTIONS, getCategoryColour } from '../constants'
+import type { CategoryColour } from '../types'
 import { validateCategoryName } from '../utils/categoryForm'
 
-const EXISTING_NAMES = SETTINGS_CATEGORIES.map((category) => category.name)
+const CONFLICT_STATUS = 409
+
+function isConflict(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'status' in error && error.status === CONFLICT_STATUS
+}
 
 interface ColourPickerProps {
   labelledBy: string
-  value: string
-  onValueChange: (id: string) => void
+  value: CategoryColor
+  onValueChange: (id: CategoryColor) => void
 }
 
 /** Round swatches built from native radio buttons, so arrow keys move the choice. */
@@ -67,32 +75,58 @@ function CategoryPreview({ name, colour }: { name: string; colour: CategoryColou
   )
 }
 
+interface AddCategoryFormProps {
+  /** Names already saved, to catch a duplicate before asking the API. */
+  existingNames: readonly string[]
+  onAdded: (category: Category) => void
+  onClose: () => void
+}
+
 /** The form inside the dialog; mounted only while it is open, so each opening starts empty. */
-function AddCategoryForm({ onClose }: { onClose: () => void }) {
+function AddCategoryForm({ existingNames, onAdded, onClose }: AddCategoryFormProps) {
   const nameRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
   const [nameError, setNameError] = useState<string | null>(null)
-  const [type, setType] = useState<CategoryType>('Expense')
-  const [colourId, setColourId] = useState(CATEGORY_COLOURS[0].id)
-  const colour = CATEGORY_COLOURS.find((option) => option.id === colourId) ?? CATEGORY_COLOURS[0]
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [type, setType] = useState<CategoryType>('expense')
+  const [colourId, setColourId] = useState<CategoryColor>(CATEGORY_COLOURS[0].id)
+  const [createCategory, { isLoading: isSaving }] = useCreateCategoryMutation()
+
+  const showNameError = (message: string) => {
+    setNameError(message)
+    nameRef.current?.focus()
+  }
+
+  // Checked here rather than by the browser (noValidate), like Set a budget, so errors show under
+  // the field in the app's style. The API checks again and may still report a duplicate (409).
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (isSaving) return
+    setSubmitError(null)
+
+    const error = validateCategoryName(name, existingNames)
+    if (error) {
+      showNameError(error)
+      return
+    }
+
+    try {
+      const saved = await createCategory({ name: name.trim(), type, color: colourId }).unwrap()
+      onAdded(saved)
+    } catch (apiError) {
+      // Someone saved the same name first, for example in another tab.
+      if (isConflict(apiError)) {
+        showNameError(getApiErrorMessage(apiError))
+        return
+      }
+      const fieldError = getApiFieldErrors(apiError).name
+      if (fieldError) showNameError(fieldError)
+      else setSubmitError(getApiErrorMessage(apiError))
+    }
+  }
 
   return (
-    // Checked here rather than by the browser (noValidate), like Set a budget, so the error shows
-    // under the field in the app's style. UI only: a valid name closes the dialog without saving.
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault()
-        const error = validateCategoryName(name, EXISTING_NAMES)
-        if (error) {
-          setNameError(error)
-          nameRef.current?.focus()
-          return
-        }
-        onClose()
-      }}
-      className="mt-6 flex flex-col gap-5"
-    >
+    <form noValidate onSubmit={(event) => void handleSubmit(event)} className="mt-6 flex flex-col gap-5">
       <Field label="Name" error={nameError ?? undefined}>
         {(id, _labelId, describedBy) => (
           <Input
@@ -103,6 +137,7 @@ function AddCategoryForm({ onClose }: { onClose: () => void }) {
             onChange={(event) => {
               setName(event.target.value)
               setNameError(null)
+              setSubmitError(null)
             }}
             aria-required
             aria-invalid={nameError ? true : undefined}
@@ -130,25 +165,33 @@ function AddCategoryForm({ onClose }: { onClose: () => void }) {
         {(_id, labelId) => <ColourPicker labelledBy={labelId} value={colourId} onValueChange={setColourId} />}
       </Field>
 
-      <CategoryPreview name={name.trim()} colour={colour} />
+      <CategoryPreview name={name.trim()} colour={getCategoryColour(colourId)} />
+
+      {submitError && (
+        <p role="alert" className="flex items-start gap-2 rounded-control bg-danger-bg px-3.5 py-3 text-helper text-danger-text">
+          <AlertCircleIcon className="mt-0.5 size-4 shrink-0" strokeWidth={2} />
+          <span>{submitError}</span>
+        </p>
+      )}
 
       <div className="flex justify-end gap-3 border-t border-line pt-5">
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit">Add category</Button>
+        <Button type="submit" disabled={isSaving}>
+          {isSaving ? 'Adding…' : 'Add category'}
+        </Button>
       </div>
     </form>
   )
 }
 
-interface AddCategoryDialogProps {
+interface AddCategoryDialogProps extends AddCategoryFormProps {
   open: boolean
-  onClose: () => void
 }
 
-/** Name, type and colour for a new category. UI only for now: nothing is saved. */
-export function AddCategoryDialog({ open, onClose }: AddCategoryDialogProps) {
+/** Name, type and colour for a new category, saved with POST /category. */
+export function AddCategoryDialog({ open, existingNames, onAdded, onClose }: AddCategoryDialogProps) {
   return (
     <Dialog
       open={open}
@@ -156,7 +199,7 @@ export function AddCategoryDialog({ open, onClose }: AddCategoryDialogProps) {
       title="Add category"
       description="Use it to sort your transactions. Monthly limits live on Budgets."
     >
-      <AddCategoryForm onClose={onClose} />
+      <AddCategoryForm existingNames={existingNames} onAdded={onAdded} onClose={onClose} />
     </Dialog>
   )
 }
