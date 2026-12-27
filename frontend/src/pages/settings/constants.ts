@@ -1,5 +1,5 @@
 import type { SelectOption } from '../../components/ui/Select'
-import type { NotificationSetting, SettingsSectionId, SettingsCategory } from './types'
+import type { CategoryColour, CategoryType, NotificationSetting, SettingsCategory, SettingsSectionId } from './types'
 
 /**
  * The Settings screen is UI only for now: nothing here is saved or sent to the API.
@@ -50,4 +50,24 @@ export const NOTIFICATION_SETTINGS: readonly NotificationSetting[] = [
     description: 'Any single expense above ₹5,000',
     defaultOn: true,
   },
+]
+
+export const CATEGORY_TYPE_OPTIONS: readonly SelectOption<CategoryType>[] = [
+  { value: 'Expense', label: 'Expense' },
+  { value: 'Income', label: 'Income' },
+]
+
+/**
+ * Colours a new category can have, from the same palette as the dots above. `dotClass` and
+ * `ringClass` are full Tailwind classes so the build keeps them.
+ */
+export const CATEGORY_COLOURS: readonly CategoryColour[] = [
+  { id: 'teal-dark', label: 'Dark teal', dotClass: 'bg-primary', ringClass: 'ring-primary' },
+  { id: 'teal', label: 'Teal', dotClass: 'bg-chart-1', ringClass: 'ring-chart-1' },
+  { id: 'mint', label: 'Mint', dotClass: 'bg-chart-income', ringClass: 'ring-chart-income' },
+  { id: 'rust', label: 'Rust', dotClass: 'bg-warning', ringClass: 'ring-warning' },
+  { id: 'orange', label: 'Orange', dotClass: 'bg-chart-2', ringClass: 'ring-chart-2' },
+  { id: 'purple', label: 'Purple', dotClass: 'bg-chart-5', ringClass: 'ring-chart-5' },
+  { id: 'blue', label: 'Blue', dotClass: 'bg-chart-3', ringClass: 'ring-chart-3' },
+  { id: 'slate', label: 'Slate', dotClass: 'bg-ink-muted', ringClass: 'ring-ink-muted' },
 ]
