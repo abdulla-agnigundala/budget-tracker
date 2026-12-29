@@ -94,3 +94,42 @@ def edit_category(category_id: UUID, edit_data: CategoryCreate, db: Session = De
         isError=False,
         data=Category.model_validate(category),
     )
+
+
+@router.delete("/category/{category_id}", response_model=ApiResponse[Category])
+def delete_category(category_id: UUID, db: Session = Depends(get_db)):
+    category = db.get(CategoryDB, category_id)
+    if not category:
+        raise HTTPException(status_code=404, detail="Category not found.")
+
+    # Budgets and transactions store the category's name, matched ignoring case.
+    # A category still in use can't be deleted, or they would point at a name with no category.
+    name = category.name.lower()
+    budget = db.scalar(select(BudgetDB).where(func.lower(BudgetDB.category) == name))
+    if budget:
+        raise HTTPException(
+            status_code=409,
+            detail=f"{category.name} has a budget. Delete the budget first.",
+        )
+
+    transaction_count = db.scalar(
+        select(func.count()).select_from(TransactionDB).where(func.lower(TransactionDB.category) == name)
+    )
+    if transaction_count:
+        used_by = "1 transaction. Move it" if transaction_count == 1 else f"{transaction_count} transactions. Move them"
+        raise HTTPException(
+            status_code=409,
+            detail=f"{category.name} is used by {used_by} to another category first.",
+        )
+
+    # Built before deleting: the row can't be read once it's gone
+    deleted_category = Category.model_validate(category)
+
+    db.delete(category)
+    db.commit()
+    return ApiResponse(
+        status="success",
+        message="Category deleted successfully",
+        isError=False,
+        data=deleted_category,
+    )
