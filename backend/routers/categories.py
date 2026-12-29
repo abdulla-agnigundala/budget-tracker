@@ -1,9 +1,11 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from database import get_db
-from database_models import CategoryDB
+from database_models import BudgetDB, CategoryDB, TransactionDB
 from models import ApiResponse, Category, CategoryCreate
 
 router = APIRouter(tags=["Categories"])
@@ -44,4 +46,51 @@ def create_category(category_data: CategoryCreate, db: Session = Depends(get_db)
         message="Category created successfully",
         isError=False,
         data=Category.model_validate(new_category),
+    )
+
+
+@router.put("/category/{category_id}", response_model=ApiResponse[Category])
+def edit_category(category_id: UUID, edit_data: CategoryCreate, db: Session = Depends(get_db)):
+    category = db.get(CategoryDB, category_id)
+    if not category:
+        raise HTTPException(status_code=404, detail="Category not found.")
+
+    # Same rule as create: names are unique ignoring case, but a category may keep its own name
+    duplicate = db.scalar(
+        select(CategoryDB).where(
+            func.lower(CategoryDB.name) == edit_data.name.lower(),
+            CategoryDB.id != category_id,
+        )
+    )
+    if duplicate:
+        raise HTTPException(
+            status_code=409,
+            detail=f"You already have a category named {duplicate.name}.",
+        )
+
+    # Transactions and budgets store the category's name, matched ignoring case,
+    # so a rename moves them to the new name in the same commit
+    if edit_data.name != category.name:
+        old_name = category.name.lower()
+        db.execute(
+            update(TransactionDB)
+            .where(func.lower(TransactionDB.category) == old_name)
+            .values(category=edit_data.name)
+        )
+        db.execute(
+            update(BudgetDB)
+            .where(func.lower(BudgetDB.category) == old_name)
+            .values(category=edit_data.name)
+        )
+
+    for field, value in edit_data.model_dump().items():
+        setattr(category, field, value)
+
+    db.commit()
+    db.refresh(category)
+    return ApiResponse(
+        status="success",
+        message="Category updated successfully",
+        isError=False,
+        data=Category.model_validate(category),
     )
