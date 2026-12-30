@@ -1,6 +1,6 @@
 import type { CategoryColor } from '../../types/category'
 
-export type SettingsSectionId = 'profile' | 'categories' | 'notifications' | 'security'
+export type SettingsSectionId = 'profile' | 'categories' | 'alerts' | 'notifications' | 'security'
 
 /** One toggle in the Notifications section. */
 export interface NotificationSetting {

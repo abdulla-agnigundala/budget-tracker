@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { ROUTES } from '../../constants/routes'
+import { AlertLevelsSection } from './components/AlertLevelsSection'
 import { CategoriesSection } from './components/CategoriesSection'
 import { NotificationsSection } from './components/NotificationsSection'
 import { ProfileSection } from './components/ProfileSection'
@@ -14,8 +15,8 @@ function sectionElementId(id: SettingsSectionId): string {
 }
 
 /**
- * Profile, categories, notifications and security & data, with a side menu that jumps between them.
- * UI only for now: nothing is loaded from or saved to the API.
+ * Profile, categories, alert levels, notifications and security & data, with a side menu that jumps between them.
+ * Only categories use the API for now; the other sections are UI only.
  */
 export default function SettingsPage() {
   const [active, setActive] = useState<SettingsSectionId>('profile')
@@ -39,6 +40,7 @@ export default function SettingsPage() {
         <div className="flex min-w-0 flex-col gap-5">
           <ProfileSection id={sectionElementId('profile')} />
           <CategoriesSection id={sectionElementId('categories')} />
+          <AlertLevelsSection id={sectionElementId('alerts')} />
           <NotificationsSection id={sectionElementId('notifications')} />
           <SecuritySection id={sectionElementId('security')} />
         </div>

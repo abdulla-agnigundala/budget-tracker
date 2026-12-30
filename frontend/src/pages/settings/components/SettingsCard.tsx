@@ -6,6 +6,8 @@ interface SettingsCardProps {
   /** Element id the side menu scrolls to. */
   id: string
   title: string
+  /** One line under the title. */
+  description?: string
   /** A button beside the title, such as "Add category". */
   action?: ReactNode
   /** Turn off clipping when the card holds a popup, such as the Currency menu. */
@@ -14,14 +16,17 @@ interface SettingsCardProps {
 }
 
 /** One section of the Settings screen: a card with a title. */
-export function SettingsCard({ id, title, action, clip, children }: SettingsCardProps) {
+export function SettingsCard({ id, title, description, action, clip, children }: SettingsCardProps) {
   const headingId = useId()
   return (
     <Card id={id} aria-labelledby={headingId} clip={clip} className="scroll-mt-6 p-5 tablet:p-6">
       <div className="flex min-h-10 items-center justify-between gap-3">
-        <h2 id={headingId} className="font-display text-section font-semibold text-ink">
-          {title}
-        </h2>
+        <div className="min-w-0">
+          <h2 id={headingId} className="font-display text-section font-semibold text-ink">
+            {title}
+          </h2>
+          {description && <p className="mt-0.5 text-helper text-ink-muted">{description}</p>}
+        </div>
         {action}
       </div>
       {children}
