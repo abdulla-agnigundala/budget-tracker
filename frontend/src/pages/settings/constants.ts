@@ -3,7 +3,7 @@ import type { CategoryColor, CategoryType } from '../../types/category'
 import type { CategoryColour, NotificationSetting, SettingsSectionId } from './types'
 
 /**
- * Categories are loaded from and added through the API. The profile, notifications and security
+ * Categories are loaded, added, edited and deleted through the API. The profile, notifications and security
  * sections are still UI only: these values stand in until the backend supports them.
  */
 

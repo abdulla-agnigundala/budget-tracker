@@ -9,7 +9,8 @@ import { useGetCategoriesQuery } from '../../../services/categoriesApi'
 import type { Category } from '../../../types/category'
 import { SectionError } from '../../dashboard/components/SectionError'
 import { getCategoryColour } from '../constants'
-import { AddCategoryDialog } from './AddCategoryDialog'
+import { CategoryDialog } from './CategoryDialog'
+import { DeleteCategoryDialog } from './DeleteCategoryDialog'
 import { SettingsCard } from './SettingsCard'
 
 const SKELETON_ROWS = 5
@@ -19,9 +20,11 @@ interface CategoryRowProps {
   category: Category
   /** Just added: tinted, with a "New" badge. */
   isNew: boolean
+  onEdit: (category: Category) => void
+  onDelete: (category: Category) => void
 }
 
-function CategoryRow({ category, isNew }: CategoryRowProps) {
+function CategoryRow({ category, isNew, onEdit, onDelete }: CategoryRowProps) {
   const ref = useRef<HTMLLIElement>(null)
 
   // Bring a just-added row into view; it may be below the fold at the end of the list.
@@ -47,10 +50,9 @@ function CategoryRow({ category, isNew }: CategoryRowProps) {
         )}
       </span>
       <span className="text-[0.875rem] leading-5 text-ink-muted">{TYPE_LABELS[category.type]}</span>
-      {/* Edit and delete are UI only for now: the API can't change or remove a category yet. */}
       <div className="flex items-center gap-2">
-        <IconButton icon={PencilIcon} label={`Edit ${category.name}`} />
-        <IconButton icon={TrashIcon} label={`Delete ${category.name}`} tone="danger" />
+        <IconButton icon={PencilIcon} label={`Edit ${category.name}`} onClick={() => onEdit(category)} />
+        <IconButton icon={TrashIcon} label={`Delete ${category.name}`} tone="danger" onClick={() => onDelete(category)} />
       </div>
     </li>
   )
@@ -70,19 +72,44 @@ function CategoriesLoading() {
   )
 }
 
-/** Every saved category with its type (GET /categories); Add category saves a new one (POST /category). */
+/**
+ * Every saved category with its type (GET /categories). Add category saves a new one, and each
+ * row's buttons edit it (PUT /category/{id}) or delete it (DELETE /category/{id}).
+ */
 export function CategoriesSection({ id }: { id: string }) {
   const categoriesQuery = useGetCategoriesQuery()
   const categories = categoriesQuery.data
   const { showToast } = useToast()
   const [isAdding, setIsAdding] = useState(false)
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null)
+  const [deletingCategory, setDeletingCategory] = useState<Category | null>(null)
   const [newCategoryId, setNewCategoryId] = useState<string | null>(null)
-  const existingNames = useMemo(() => (categories ?? []).map((category) => category.name), [categories])
+  // The category being edited may keep its own name, so it is left out of the duplicate check
+  const existingNames = useMemo(
+    () =>
+      (categories ?? []).filter((category) => category.id !== editingCategory?.id).map((category) => category.name),
+    [categories, editingCategory],
+  )
 
-  const handleAdded = (category: Category) => {
+  const closeCategoryDialog = () => {
     setIsAdding(false)
+    setEditingCategory(null)
+  }
+
+  const handleSaved = (category: Category) => {
+    const wasEditing = editingCategory !== null
+    closeCategoryDialog()
+    if (wasEditing) {
+      showToast({ tone: 'success', title: 'Saved.', message: `“${category.name}” category updated.` })
+      return
+    }
     setNewCategoryId(category.id)
     showToast({ tone: 'success', title: 'Saved.', message: `“${category.name}” category added.` })
+  }
+
+  const handleDeleted = (category: Category) => {
+    setDeletingCategory(null)
+    showToast({ tone: 'success', title: 'Deleted.', message: `“${category.name}” category removed.` })
   }
 
   const renderBody = () => {
@@ -108,7 +135,13 @@ export function CategoriesSection({ id }: { id: string }) {
     return (
       <ul className="mt-3 divide-y divide-line">
         {categories.map((category) => (
-          <CategoryRow key={category.id} category={category} isNew={category.id === newCategoryId} />
+          <CategoryRow
+            key={category.id}
+            category={category}
+            isNew={category.id === newCategoryId}
+            onEdit={setEditingCategory}
+            onDelete={setDeletingCategory}
+          />
         ))}
       </ul>
     )
@@ -125,12 +158,14 @@ export function CategoriesSection({ id }: { id: string }) {
       }
     >
       {renderBody()}
-      <AddCategoryDialog
-        open={isAdding}
+      <CategoryDialog
+        open={isAdding || editingCategory !== null}
+        category={editingCategory ?? undefined}
         existingNames={existingNames}
-        onAdded={handleAdded}
-        onClose={() => setIsAdding(false)}
+        onSaved={handleSaved}
+        onClose={closeCategoryDialog}
       />
+      <DeleteCategoryDialog category={deletingCategory} onDeleted={handleDeleted} onClose={() => setDeletingCategory(null)} />
     </SettingsCard>
   )
 }
