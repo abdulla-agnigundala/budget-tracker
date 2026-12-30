@@ -7,7 +7,7 @@ import { Input } from '../../../components/ui/Input'
 import { RadioGroup } from '../../../components/ui/RadioGroup'
 import { cn } from '../../../lib/cn'
 import { getApiErrorMessage, getApiFieldErrors } from '../../../services/apiError'
-import { useCreateCategoryMutation } from '../../../services/categoriesApi'
+import { useCreateCategoryMutation, useUpdateCategoryMutation } from '../../../services/categoriesApi'
 import type { Category, CategoryColor, CategoryType } from '../../../types/category'
 import { CATEGORY_COLOURS, CATEGORY_TYPE_OPTIONS, getCategoryColour } from '../constants'
 import type { CategoryColour } from '../types'
@@ -75,22 +75,31 @@ function CategoryPreview({ name, colour }: { name: string; colour: CategoryColou
   )
 }
 
-interface AddCategoryFormProps {
-  /** Names already saved, to catch a duplicate before asking the API. */
+interface CategoryFormProps {
+  /** The category to edit, or undefined to add a new one. */
+  category?: Category
+  /** Names of the other saved categories, to catch a duplicate before asking the API. */
   existingNames: readonly string[]
-  onAdded: (category: Category) => void
+  onSaved: (category: Category) => void
   onClose: () => void
 }
 
-/** The form inside the dialog; mounted only while it is open, so each opening starts empty. */
-function AddCategoryForm({ existingNames, onAdded, onClose }: AddCategoryFormProps) {
+/**
+ * The form inside the dialog; mounted only while it is open, so each opening starts fresh:
+ * empty to add, or filled in with the category being edited.
+ */
+function CategoryForm({ category, existingNames, onSaved, onClose }: CategoryFormProps) {
   const nameRef = useRef<HTMLInputElement>(null)
-  const [name, setName] = useState('')
+  const [name, setName] = useState(category?.name ?? '')
   const [nameError, setNameError] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
-  const [type, setType] = useState<CategoryType>('expense')
-  const [colourId, setColourId] = useState<CategoryColor>(CATEGORY_COLOURS[0].id)
-  const [createCategory, { isLoading: isSaving }] = useCreateCategoryMutation()
+  const [type, setType] = useState<CategoryType>(category?.type ?? 'expense')
+  const [colourId, setColourId] = useState<CategoryColor>(category?.color ?? CATEGORY_COLOURS[0].id)
+  const [createCategory, { isLoading: isCreating }] = useCreateCategoryMutation()
+  const [updateCategory, { isLoading: isUpdating }] = useUpdateCategoryMutation()
+  const isSaving = isCreating || isUpdating
+  const submitLabel = category ? 'Save changes' : 'Add category'
+  const savingLabel = category ? 'Saving…' : 'Adding…'
 
   const showNameError = (message: string) => {
     setNameError(message)
@@ -111,8 +120,11 @@ function AddCategoryForm({ existingNames, onAdded, onClose }: AddCategoryFormPro
     }
 
     try {
-      const saved = await createCategory({ name: name.trim(), type, color: colourId }).unwrap()
-      onAdded(saved)
+      const values = { name: name.trim(), type, color: colourId }
+      const saved = category
+        ? await updateCategory({ id: category.id, ...values }).unwrap()
+        : await createCategory(values).unwrap()
+      onSaved(saved)
     } catch (apiError) {
       // Someone saved the same name first, for example in another tab.
       if (isConflict(apiError)) {
@@ -179,27 +191,34 @@ function AddCategoryForm({ existingNames, onAdded, onClose }: AddCategoryFormPro
           Cancel
         </Button>
         <Button type="submit" disabled={isSaving}>
-          {isSaving ? 'Adding…' : 'Add category'}
+          {isSaving ? savingLabel : submitLabel}
         </Button>
       </div>
     </form>
   )
 }
 
-interface AddCategoryDialogProps extends AddCategoryFormProps {
+interface CategoryDialogProps extends CategoryFormProps {
   open: boolean
 }
 
-/** Name, type and colour for a new category, saved with POST /category. */
-export function AddCategoryDialog({ open, existingNames, onAdded, onClose }: AddCategoryDialogProps) {
+/**
+ * Name, type and colour of a category: a new one, saved with POST /category, or the one passed
+ * as `category`, saved with PUT /category/{id}.
+ */
+export function CategoryDialog({ open, category, existingNames, onSaved, onClose }: CategoryDialogProps) {
   return (
     <Dialog
       open={open}
       onClose={onClose}
-      title="Add category"
-      description="Use it to sort your transactions. Monthly limits live on Budgets."
+      title={category ? 'Edit category' : 'Add category'}
+      description={
+        category
+          ? 'A new name also shows on its transactions and budgets.'
+          : 'Use it to sort your transactions. Monthly limits live on Budgets.'
+      }
     >
-      <AddCategoryForm existingNames={existingNames} onAdded={onAdded} onClose={onClose} />
+      <CategoryForm category={category} existingNames={existingNames} onSaved={onSaved} onClose={onClose} />
     </Dialog>
   )
 }

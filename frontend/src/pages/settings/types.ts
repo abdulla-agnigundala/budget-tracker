@@ -11,7 +11,7 @@ export interface NotificationSetting {
   defaultOn: boolean
 }
 
-/** A colour a category can have, in the Add category dialog. */
+/** A colour a category can have, in the category dialog. */
 export interface CategoryColour {
   id: CategoryColor
   /** Read out by screen readers, such as "Purple". */
