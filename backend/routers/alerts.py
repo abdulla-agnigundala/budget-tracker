@@ -1,5 +1,7 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -50,4 +52,30 @@ def raise_duplicate(percent: int) -> None:
     raise HTTPException(
         status_code=409,
         detail=f"You already have an alert at {percent}%.",
+    )
+
+
+@router.patch("/alert/default/{alert_id}", response_model=ApiResponse[Alert])
+def set_default_alert(alert_id: UUID, db: Session = Depends(get_db)):
+    alert = db.get(AlertDB, alert_id)
+    if alert is None:
+        raise HTTPException(status_code=404, detail="Alert not found")
+
+    if not alert.is_default:
+        # Clear the old default first: the database allows only one at a time
+        db.execute(update(AlertDB).where(AlertDB.is_default.is_(True)).values(is_default=False))
+        alert.is_default = True
+        try:
+            db.commit()
+        except IntegrityError:
+            # Another request changed the default at the same moment
+            db.rollback()
+            raise HTTPException(status_code=409, detail="The default was just changed. Please try again.")
+        db.refresh(alert)
+
+    return ApiResponse(
+        status="success",
+        message="Default alert updated successfully",
+        isError=False,
+        data=Alert.model_validate(alert),
     )
