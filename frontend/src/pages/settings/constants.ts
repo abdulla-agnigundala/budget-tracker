@@ -3,14 +3,15 @@ import type { CategoryColor, CategoryType } from '../../types/category'
 import type { CategoryColour, NotificationSetting, SettingsSectionId } from './types'
 
 /**
- * Categories are loaded, added, edited and deleted through the API. The profile, notifications and security
- * sections are still UI only: these values stand in until the backend supports them.
+ * Categories are loaded, added, edited and deleted through the API. The profile, alert levels,
+ * notifications and security sections are still UI only: these values stand in until the backend supports them.
  */
 
 /** The sections in the side menu, in page order. */
 export const SETTINGS_SECTIONS: readonly { id: SettingsSectionId; label: string }[] = [
   { id: 'profile', label: 'Profile & preferences' },
   { id: 'categories', label: 'Categories' },
+  { id: 'alerts', label: 'Alert levels' },
   { id: 'notifications', label: 'Notifications' },
   { id: 'security', label: 'Security & data' },
 ]
@@ -38,6 +39,12 @@ export const NOTIFICATION_SETTINGS: readonly NotificationSetting[] = [
     defaultOn: true,
   },
 ]
+
+/** Alert levels shown until the section uses the API: whole percentages of a budget's limit, lowest first. */
+export const INITIAL_ALERT_PERCENTS: readonly number[] = [80, 90, 100]
+
+/** The level that starts as the default; one of INITIAL_ALERT_PERCENTS. */
+export const DEFAULT_ALERT_PERCENT = 80
 
 export const CATEGORY_TYPE_OPTIONS: readonly SelectOption<CategoryType>[] = [
   { value: 'expense', label: 'Expense' },
