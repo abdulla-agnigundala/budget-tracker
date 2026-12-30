@@ -90,6 +90,8 @@ class Alert(AlertCreate):
 
     id: UUID
     created_at: datetime.datetime
+    # Only PATCH /alert/default/{id} changes this, so a new alert can't become a second default
+    is_default: bool
 
 class TotalIncomeResponse(BaseModel):
     """Response model for total income report."""
