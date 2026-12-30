@@ -2,7 +2,7 @@ import datetime
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import Date, Integer, Numeric, String, DateTime, func
+from sqlalchemy import Boolean, Date, DateTime, Index, Integer, Numeric, String, false, func, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -75,4 +75,13 @@ class AlertDB(Base):
     percent: Mapped[int] = mapped_column(Integer, nullable=False, unique=True)
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    # The level used when a budget doesn't set its own
+    is_default: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+
+    # At most one default: the index covers only the rows where is_default is true
+    __table_args__ = (
+        Index("one_default_alert", "is_default", unique=True, postgresql_where=text("is_default")),
     )
