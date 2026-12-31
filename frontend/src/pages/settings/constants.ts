@@ -40,6 +40,12 @@ export const NOTIFICATION_SETTINGS: readonly NotificationSetting[] = [
   },
 ]
 
+/** Alert levels shown until the section uses the API: whole percentages of a budget's limit, lowest first. */
+export const INITIAL_ALERT_PERCENTS: readonly number[] = [80, 90, 100]
+
+/** The level that starts as the default; one of INITIAL_ALERT_PERCENTS. */
+export const DEFAULT_ALERT_PERCENT = 80
+
 export const CATEGORY_TYPE_OPTIONS: readonly SelectOption<CategoryType>[] = [
   { value: 'expense', label: 'Expense' },
   { value: 'income', label: 'Income' },
