@@ -2,7 +2,7 @@ import type { SelectOption } from '../../components/ui/Select'
 import { DEFAULT_CATEGORIES } from '../../lib/categories'
 import type { BudgetPeriod, BudgetPeriodUnit } from './types'
 
-/** Budgets warn once a category reaches this share of its limit, unless the person picks an alert level. */
+/** Budgets warn once a category reaches this share of its limit, unless an alert level is picked or Settings has a default. */
 export const BUDGET_WARNING_PERCENT = 80
 
 export const BUDGET_PERIOD_OPTIONS: readonly SelectOption<BudgetPeriod>[] = [

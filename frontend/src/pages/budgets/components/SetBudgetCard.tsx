@@ -5,11 +5,10 @@ import { Checkbox } from '../../../components/ui/Checkbox'
 import { Field } from '../../../components/ui/Field'
 import { Input } from '../../../components/ui/Input'
 import { Select, type SelectOption } from '../../../components/ui/Select'
-import { SelectAddOption } from '../../../components/ui/SelectAddOption'
 import { formatCurrency } from '../../../lib/format'
 import { BUDGET_PERIOD_OPTIONS, BUDGET_PERIOD_UNITS } from '../constants'
 import type { useBudgetForm } from '../hooks/useBudgetForm'
-import { getPeriodLabel, parseAlertPercent } from '../utils/budgetForm'
+import { getPeriodLabel } from '../utils/budgetForm'
 import { SetBudgetFieldsSkeleton } from './BudgetsLoading'
 import { SetBudgetCardFrame } from './SetBudgetCardFrame'
 
@@ -19,10 +18,8 @@ interface SetBudgetCardProps {
   categoryOptions: readonly SelectOption[]
   /** Why the saved categories couldn't be loaded, if they couldn't. */
   categoriesError: string | null
-  /** The saved alert levels, as "Alert me at" choices. */
+  /** The saved alert levels, as "Alert me at" choices. New ones are added in Settings. */
   alertOptions: readonly SelectOption[]
-  /** Adds an alert level from the menu's "Custom percentage" row and selects it. Gets a checked percentage. */
-  onAddAlert: (percent: number) => void
   /** Why the saved alert levels couldn't be loaded, if they couldn't. */
   alertsError: string | null
   /** Shows placeholder fields while the page's data loads. */
@@ -61,7 +58,7 @@ function MenuEmptyMessage({ icon, title, hint, error, errorTitle }: MenuEmptyMes
         {error ? <AlertCircleIcon className="size-6" strokeWidth={2} /> : icon}
       </span>
       <p className="mt-3 text-body font-semibold text-ink">{error ? errorTitle : title}</p>
-      <p className="mt-1 max-w-64 text-helper text-ink-muted">{error ? `${error} You can still add one below.` : hint}</p>
+      <p className="mt-1 max-w-64 text-helper text-ink-muted">{error ?? hint}</p>
     </div>
   )
 }
@@ -73,15 +70,9 @@ function SetBudgetForm({
   categoryOptions,
   categoriesError,
   alertOptions,
-  onAddAlert,
   alertsError,
 }: SetBudgetFormProps) {
   const { categoryRef, limitRef, values, setValue, errors, submitError, savedBudget, isSaving, handleSubmit } = form
-
-  const addAlertPercent = (text: string) => {
-    const percent = parseAlertPercent(text)
-    if (percent !== null) onAddAlert(percent)
-  }
 
   return (
     <form noValidate aria-label="Set a budget" onSubmit={handleSubmit} className="mt-5 flex flex-col gap-5">
@@ -154,21 +145,9 @@ function SetBudgetForm({
               <MenuEmptyMessage
                 icon={<BellIcon className="size-6" strokeWidth={2} />}
                 title="No alert levels yet"
-                hint="Add a percentage below and we’ll warn you when spending reaches it."
+                hint="Add one in Settings, then choose it here."
                 error={alertsError}
                 errorTitle="Couldn’t load alert levels"
-              />
-            }
-            footer={
-              <SelectAddOption
-                label="Custom percentage"
-                inputLabel="Custom alert percentage, 1 to 100"
-                placeholder="e.g. 75"
-                inputMode="numeric"
-                maxLength={3}
-                isValid={(text) => parseAlertPercent(text) !== null}
-                startOpen={alertOptions.length === 0}
-                onAdd={addAlertPercent}
               />
             }
           />

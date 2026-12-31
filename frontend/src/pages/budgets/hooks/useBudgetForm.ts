@@ -26,9 +26,10 @@ function isConflict(error: unknown): boolean {
 /**
  * State and submit logic for the Set a budget form. Checks the values in the browser
  * first (including an existing budget for the same category and period), then shows
- * any problems the API reports in the same places.
+ * any problems the API reports in the same places. `defaultAlertPercent` is saved when no
+ * alert level is picked.
  */
-export function useBudgetForm(budgets: readonly Budget[]) {
+export function useBudgetForm(budgets: readonly Budget[], defaultAlertPercent: number) {
   const categoryRef = useRef<HTMLButtonElement>(null)
   const limitRef = useRef<HTMLInputElement>(null)
   const [values, setValues] = useState(createEmptyBudgetForm)
@@ -82,7 +83,7 @@ export function useBudgetForm(budgets: readonly Budget[]) {
     }
 
     try {
-      const saved = await createBudget(toNewBudget(values)).unwrap()
+      const saved = await createBudget(toNewBudget(values, defaultAlertPercent)).unwrap()
       setErrors({})
       // Keep the period and alert level, which people tend to reuse for the next budget.
       setValues((previous) => ({ ...createEmptyBudgetForm(), period: previous.period, alertPercent: previous.alertPercent }))

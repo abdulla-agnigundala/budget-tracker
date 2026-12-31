@@ -3,16 +3,18 @@ import { PlusIcon } from '../../../components/icons'
 import { Button } from '../../../components/ui/Button'
 import { Card } from '../../../components/ui/Card'
 import { EmptyState } from '../../../components/ui/EmptyState'
-import { BUDGET_WARNING_PERCENT, COMMON_BUDGET_CATEGORIES } from '../constants'
+import { COMMON_BUDGET_CATEGORIES } from '../constants'
 import { BudgetsIllustration } from './BudgetsIllustration'
 
 interface NoBudgetsCardProps {
+  /** The level a budget warns at when none is picked. */
+  defaultAlertPercent: number
   onCreateBudget: () => void
   /** Called with a quick-start category to prefill the form with. */
   onPickCategory: (category: string) => void
 }
 
-export function NoBudgetsCard({ onCreateBudget, onPickCategory }: NoBudgetsCardProps) {
+export function NoBudgetsCard({ defaultAlertPercent, onCreateBudget, onPickCategory }: NoBudgetsCardProps) {
   const quickStartId = useId()
 
   return (
@@ -21,7 +23,7 @@ export function NoBudgetsCard({ onCreateBudget, onPickCategory }: NoBudgetsCardP
         size="lg"
         media={<BudgetsIllustration />}
         title="No budgets yet"
-        description={`Set a monthly limit for a category and we’ll warn you at ${BUDGET_WARNING_PERCENT}%. Your spending still shows on Transactions and Reports in the meantime.`}
+        description={`Set a monthly limit for a category and we’ll warn you at ${defaultAlertPercent}%. Your spending still shows on Transactions and Reports in the meantime.`}
         actions={
           <Button icon={PlusIcon} onClick={onCreateBudget}>
             Create a budget
