@@ -16,7 +16,7 @@ A React + TypeScript frontend talking to a FastAPI REST API, with data in Postgr
 - Progress bars show what's spent and what's left in the current period
 - Pick the alert level (for example 80% of the limit) at which a budget is flagged as near its limit
 - Optionally roll unused money into the next period
-- Add your own categories and alert levels straight from the form
+- Add your own categories and alert levels in Settings, and choose the default alert level
 
 **Coming soon:** Dashboard, Reports, Settings and CSV import.
 
@@ -126,6 +126,7 @@ The backend only accepts browser requests from `http://localhost:5173` and `http
 | POST | `/category` | Add a category (names are unique, ignoring case) |
 | GET | `/alerts` | List alert levels, lowest first |
 | POST | `/alert` | Add an alert level, a whole percentage from 1 to 100 |
+| PATCH | `/alert/default/{alert_id}` | Make an alert level the default |
 
 Every response has the same shape:
 

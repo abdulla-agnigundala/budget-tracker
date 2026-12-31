@@ -3,8 +3,8 @@ import type { CategoryColor, CategoryType } from '../../types/category'
 import type { CategoryColour, NotificationSetting, SettingsSectionId } from './types'
 
 /**
- * Categories are loaded, added, edited and deleted through the API. The profile, alert levels,
- * notifications and security sections are still UI only: these values stand in until the backend supports them.
+ * Categories are loaded, added, edited and deleted through the API, and alert levels are
+ * loaded, added and made the default. The profile, notifications and security sections are still UI only: these values stand in until the backend supports them.
  */
 
 /** The sections in the side menu, in page order. */

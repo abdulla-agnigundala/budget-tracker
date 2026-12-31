@@ -6,7 +6,7 @@ import { useToast } from '../../components/ui/toast'
 import { ROUTES } from '../../constants/routes'
 import { todayIsoDate } from '../../lib/date'
 import { formatMonthYear } from '../../lib/format'
-import { useCreateAlertMutation, useGetAlertsQuery } from '../../services/alertsApi'
+import { useGetAlertsQuery } from '../../services/alertsApi'
 import { getApiErrorMessage } from '../../services/apiError'
 import { useGetBudgetsQuery } from '../../services/budgetsApi'
 import { useCreateCategoryMutation, useGetCategoriesQuery } from '../../services/categoriesApi'
@@ -21,6 +21,7 @@ import { BudgetsErrorCard } from './components/BudgetsErrorCard'
 import { BudgetSummary } from './components/BudgetSummary'
 import { NoBudgetsCard } from './components/NoBudgetsCard'
 import { SetBudgetCard } from './components/SetBudgetCard'
+import { BUDGET_WARNING_PERCENT } from './constants'
 import { useBudgetForm } from './hooks/useBudgetForm'
 import { getAlertOptions } from './utils/budgetForm'
 import { getBudgetProgress, getBudgetTotals } from './utils/budgetProgress'
@@ -45,15 +46,16 @@ export default function BudgetsPage() {
   const isLoading = budgetsQuery.isLoading || transactionsQuery.isLoading
 
   const [today] = useState(todayIsoDate)
-  const form = useBudgetForm(budgets)
+  // The "Alert me at" menu lists exactly the saved alert levels (GET /alerts), lowest first.
+  // Levels are added, and the default is chosen, in Settings.
+  const alertsQuery = useGetAlertsQuery()
+  const savedAlerts = alertsQuery.data ?? NO_ALERTS
+  const defaultAlertPercent = savedAlerts.find((alert) => alert.isDefault)?.percent ?? BUDGET_WARNING_PERCENT
+  const form = useBudgetForm(budgets, defaultAlertPercent)
   // The Category menu lists exactly the saved categories (GET /categories), oldest first.
   const categoriesQuery = useGetCategoriesQuery()
   const savedCategories = categoriesQuery.data ?? NO_CATEGORIES
   const [createCategory] = useCreateCategoryMutation()
-  // The "Alert me at" menu lists exactly the saved alert levels (GET /alerts), lowest first.
-  const alertsQuery = useGetAlertsQuery()
-  const savedAlerts = alertsQuery.data ?? NO_ALERTS
-  const [createAlert] = useCreateAlertMutation()
   const { showToast } = useToast()
 
   const progress = useMemo(
@@ -103,29 +105,6 @@ export default function BudgetsPage() {
 
   const alertOptions = useMemo(() => getAlertOptions(savedAlerts), [savedAlerts])
 
-  /** Selects the alert level, saving it first (POST /alert) unless that level is already saved. */
-  const addAlert = async (percent: number) => {
-    const value = String(percent)
-    if (savedAlerts.some((alert) => alert.percent === percent)) {
-      form.setValue('alertPercent', value)
-      return
-    }
-    try {
-      await createAlert({ percent }).unwrap()
-      form.setValue('alertPercent', value)
-      showToast({ tone: 'success', title: 'Alert level added.', message: `We’ll warn you at ${percent}% of the limit.` })
-    } catch (error) {
-      // Saved meanwhile (another tab): it's on the server, so reload the list and pick it.
-      if (isConflict(error)) {
-        await alertsQuery.refetch()
-        form.setValue('alertPercent', value)
-        showToast({ tone: 'success', title: 'Alert level already exists.', message: `Selected ${percent}%.` })
-        return
-      }
-      showToast({ tone: 'error', title: `Couldn’t add ${percent}%.`, message: getApiErrorMessage(error) })
-    }
-  }
-
   /** A quick-start chip: save the category if needed, then go straight to the limit. */
   const pickCategory = async (name: string) => {
     if (await addCategory(name)) form.focusLimit()
@@ -143,7 +122,13 @@ export default function BudgetsPage() {
       )
     }
     if (budgets.length === 0) {
-      return <NoBudgetsCard onCreateBudget={form.focusCategory} onPickCategory={(name) => void pickCategory(name)} />
+      return (
+        <NoBudgetsCard
+          defaultAlertPercent={defaultAlertPercent}
+          onCreateBudget={form.focusCategory}
+          onPickCategory={(name) => void pickCategory(name)}
+        />
+      )
     }
     return (
       <section aria-label="Your budgets">
@@ -175,7 +160,6 @@ export default function BudgetsPage() {
           categoryOptions={categoryOptions}
           categoriesError={categoriesQuery.isError ? getApiErrorMessage(categoriesQuery.error) : null}
           alertOptions={alertOptions}
-          onAddAlert={(percent) => void addAlert(percent)}
           alertsError={alertsQuery.isError ? getApiErrorMessage(alertsQuery.error) : null}
           isLoading={isLoading || categoriesQuery.isLoading || alertsQuery.isLoading}
         />

@@ -16,7 +16,7 @@ function sectionElementId(id: SettingsSectionId): string {
 
 /**
  * Profile, categories, alert levels, notifications and security & data, with a side menu that jumps between them.
- * Only categories use the API for now; the other sections are UI only.
+ * Only categories and alert levels use the API for now; the other sections are UI only.
  */
 export default function SettingsPage() {
   const [active, setActive] = useState<SettingsSectionId>('profile')
