@@ -5,7 +5,7 @@ import { API_TAGS, baseApi } from './baseApi'
 const ALERTS_LIST_TAG = { type: API_TAGS.alert, id: 'LIST' } as const
 
 function toAlert(dto: AlertDto): Alert {
-  return { id: dto.id, percent: dto.percent }
+  return { id: dto.id, percent: dto.percent, isDefault: dto.is_default }
 }
 
 export const alertsApi = baseApi.injectEndpoints({
@@ -26,7 +26,20 @@ export const alertsApi = baseApi.injectEndpoints({
       },
       invalidatesTags: [ALERTS_LIST_TAG],
     }),
+
+    /**
+     * PATCH /alert/default/{id}: makes a level the default. The API clears the previous default,
+     * so the whole list is refetched.
+     */
+    setDefaultAlert: build.mutation<Alert, string>({
+      query: (id) => ({ url: `/alert/default/${id}`, method: 'PATCH' }),
+      transformResponse: (response: ApiResponse<AlertDto>) => {
+        if (!response.data) throw new Error('The server did not return the default alert level.')
+        return toAlert(response.data)
+      },
+      invalidatesTags: [ALERTS_LIST_TAG],
+    }),
   }),
 })
 
-export const { useGetAlertsQuery, useCreateAlertMutation } = alertsApi
+export const { useGetAlertsQuery, useCreateAlertMutation, useSetDefaultAlertMutation } = alertsApi

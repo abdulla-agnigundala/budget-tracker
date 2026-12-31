@@ -3,18 +3,26 @@ import { AlertCircleIcon, BellIcon, PlusIcon, TrashIcon } from '../../../compone
 import { Button } from '../../../components/ui/Button'
 import { IconButton } from '../../../components/ui/IconButton'
 import { Input } from '../../../components/ui/Input'
-import { DEFAULT_ALERT_PERCENT, INITIAL_ALERT_PERCENTS } from '../constants'
+import { Skeleton } from '../../../components/ui/Skeleton'
+import { useToast } from '../../../components/ui/toast'
+import { useCreateAlertMutation, useGetAlertsQuery, useSetDefaultAlertMutation } from '../../../services/alertsApi'
+import { getApiErrorMessage } from '../../../services/apiError'
+import type { Alert } from '../../../types/alert'
+import { SectionError } from '../../dashboard/components/SectionError'
 import { validateAlertPercent } from '../utils/alertForm'
 import { SettingsCard } from './SettingsCard'
 
+const SKELETON_ROWS = 3
+
 interface AlertLevelRowProps {
-  percent: number
-  isDefault: boolean
-  onMakeDefault: (percent: number) => void
-  onDelete: (percent: number) => void
+  alert: Alert
+  /** A new default is being saved, so another can't be chosen yet. */
+  isChangingDefault: boolean
+  onMakeDefault: (alert: Alert) => void
 }
 
-function AlertLevelRow({ percent, isDefault, onMakeDefault, onDelete }: AlertLevelRowProps) {
+function AlertLevelRow({ alert, isChangingDefault, onMakeDefault }: AlertLevelRowProps) {
+  const { percent, isDefault } = alert
   return (
     <li className="flex items-center gap-3 py-4 last:pb-0">
       <BellIcon className="size-[18px] shrink-0 text-ink-secondary" />
@@ -32,19 +40,20 @@ function AlertLevelRow({ percent, isDefault, onMakeDefault, onDelete }: AlertLev
             variant="ghost"
             size="sm"
             aria-label={`Make default: ${percent}% of limit`}
-            onClick={() => onMakeDefault(percent)}
+            disabled={isChangingDefault}
+            onClick={() => onMakeDefault(alert)}
           >
             Make default
           </Button>
         )}
-        {/* The default can't be deleted: budgets without their own level rely on it */}
+        {/* The default can't be deleted: budgets without their own level rely on it.
+            Deleting the others is UI only for now: the API can't remove a level yet. */}
         <IconButton
           icon={TrashIcon}
           label={isDefault ? 'The default level can’t be deleted' : `Delete ${percent}% of limit`}
           tone={isDefault ? 'neutral' : 'danger'}
           disabled={isDefault}
           className="disabled:opacity-40"
-          onClick={() => onDelete(percent)}
         />
       </div>
     </li>
@@ -53,31 +62,42 @@ function AlertLevelRow({ percent, isDefault, onMakeDefault, onDelete }: AlertLev
 
 interface AddAlertLevelFormProps {
   existingPercents: readonly number[]
-  onAdd: (percent: number) => void
+  onAdded: (alert: Alert) => void
   onCancel: () => void
 }
 
 /** The last row of the list while adding a level; mounted only then, so it always starts empty. */
-function AddAlertLevelForm({ existingPercents, onAdd, onCancel }: AddAlertLevelFormProps) {
+function AddAlertLevelForm({ existingPercents, onAdded, onCancel }: AddAlertLevelFormProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const errorId = useId()
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [createAlert, { isLoading: isSaving }] = useCreateAlertMutation()
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const showError = (message: string) => {
+    setError(message)
+    inputRef.current?.focus()
+  }
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (isSaving) return
     const result = validateAlertPercent(value, existingPercents)
     if ('error' in result) {
-      setError(result.error)
-      inputRef.current?.focus()
+      showError(result.error)
       return
     }
-    onAdd(result.percent)
+    try {
+      onAdded(await createAlert({ percent: result.percent }).unwrap())
+    } catch (apiError) {
+      // Includes a 409, when the level was added meanwhile, for example in another tab
+      showError(getApiErrorMessage(apiError))
+    }
   }
 
   return (
     <li className="pt-4">
-      <form noValidate onSubmit={handleSubmit}>
+      <form noValidate onSubmit={(event) => void handleSubmit(event)}>
         <div className="flex flex-wrap items-center gap-2">
           <div className="w-35">
             <Input
@@ -103,8 +123,8 @@ function AddAlertLevelForm({ existingPercents, onAdd, onCancel }: AddAlertLevelF
           <span aria-hidden="true" className="text-body text-ink-muted">
             % of limit
           </span>
-          <Button type="submit" className="px-4">
-            Add
+          <Button type="submit" disabled={isSaving} className="px-4">
+            {isSaving ? 'Adding…' : 'Add'}
           </Button>
           <Button variant="secondary" className="px-4" onClick={onCancel}>
             Cancel
@@ -121,22 +141,84 @@ function AddAlertLevelForm({ existingPercents, onAdd, onCancel }: AddAlertLevelF
   )
 }
 
+function AlertLevelsLoading() {
+  return (
+    <div role="status" className="mt-3 flex flex-col divide-y divide-line">
+      <span className="sr-only">Loading alert levels…</span>
+      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+        <div key={index} aria-hidden="true" className="flex items-center gap-3 py-5 animate-pulse motion-reduce:animate-none">
+          <Skeleton className="size-[18px]" />
+          <Skeleton className="h-3 w-28" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /**
- * The levels a budget can alert at, and which one is the default.
- * UI only for now: changes live in this component and are lost on refresh.
+ * The levels a budget can alert at (GET /alerts). Add level saves a new one (POST /alert), and
+ * Make default chooses the one used by budgets without their own (PATCH /alert/default/{id}).
  */
 export function AlertLevelsSection({ id }: { id: string }) {
-  const [percents, setPercents] = useState<readonly number[]>(INITIAL_ALERT_PERCENTS)
-  const [defaultPercent, setDefaultPercent] = useState(DEFAULT_ALERT_PERCENT)
+  const alertsQuery = useGetAlertsQuery()
+  const alerts = alertsQuery.data
+  const [setDefaultAlert, { isLoading: isChangingDefault }] = useSetDefaultAlertMutation()
+  const { showToast } = useToast()
   const [isAdding, setIsAdding] = useState(false)
 
-  const handleAdd = (percent: number) => {
-    setPercents((current) => [...current, percent].sort((a, b) => a - b))
+  const handleAdded = (alert: Alert) => {
     setIsAdding(false)
+    showToast({ tone: 'success', title: 'Saved.', message: `${alert.percent}% alert level added.` })
   }
 
-  const handleDelete = (percent: number) => {
-    setPercents((current) => current.filter((item) => item !== percent))
+  const handleMakeDefault = async (alert: Alert) => {
+    try {
+      await setDefaultAlert(alert.id).unwrap()
+      showToast({ tone: 'success', title: 'Saved.', message: `${alert.percent}% is now the default alert level.` })
+    } catch (error) {
+      showToast({ tone: 'error', title: 'Couldn’t change the default.', message: getApiErrorMessage(error) })
+    }
+  }
+
+  const renderBody = () => {
+    if (!alerts && alertsQuery.isError) {
+      return (
+        <div className="mt-3 flex">
+          <SectionError
+            title="Alert levels didn’t load"
+            onRetry={() => void alertsQuery.refetch()}
+            isRetrying={alertsQuery.isFetching}
+          />
+        </div>
+      )
+    }
+    if (!alerts) return <AlertLevelsLoading />
+    if (alerts.length === 0 && !isAdding) {
+      return (
+        <p className="mt-3 rounded-control border border-dashed border-input-border px-4 py-8 text-center text-body text-ink-muted">
+          No alert levels yet. Add one to choose when budgets warn you.
+        </p>
+      )
+    }
+    return (
+      <ul className="mt-3 divide-y divide-line">
+        {alerts.map((alert) => (
+          <AlertLevelRow
+            key={alert.id}
+            alert={alert}
+            isChangingDefault={isChangingDefault}
+            onMakeDefault={(chosen) => void handleMakeDefault(chosen)}
+          />
+        ))}
+        {isAdding && (
+          <AddAlertLevelForm
+            existingPercents={alerts.map((alert) => alert.percent)}
+            onAdded={handleAdded}
+            onCancel={() => setIsAdding(false)}
+          />
+        )}
+      </ul>
+    )
   }
 
   return (
@@ -145,25 +227,18 @@ export function AlertLevelsSection({ id }: { id: string }) {
       title="Alert me at"
       description="Levels any budget can use. The default applies when a budget doesn’t set its own."
       action={
-        <Button variant="secondary" icon={PlusIcon} className="h-10 px-4" onClick={() => setIsAdding(true)}>
+        <Button
+          variant="secondary"
+          icon={PlusIcon}
+          className="h-10 px-4"
+          disabled={!alerts}
+          onClick={() => setIsAdding(true)}
+        >
           Add level
         </Button>
       }
     >
-      <ul className="mt-3 divide-y divide-line">
-        {percents.map((percent) => (
-          <AlertLevelRow
-            key={percent}
-            percent={percent}
-            isDefault={percent === defaultPercent}
-            onMakeDefault={setDefaultPercent}
-            onDelete={handleDelete}
-          />
-        ))}
-        {isAdding && (
-          <AddAlertLevelForm existingPercents={percents} onAdd={handleAdd} onCancel={() => setIsAdding(false)} />
-        )}
-      </ul>
+      {renderBody()}
     </SettingsCard>
   )
 }

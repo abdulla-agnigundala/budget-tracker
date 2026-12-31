@@ -2,7 +2,7 @@ import type { SelectOption } from '../../../components/ui/Select'
 import { parseAmount } from '../../../lib/money'
 import type { Alert } from '../../../types/alert'
 import type { Budget, NewBudget } from '../../../types/budget'
-import { BUDGET_PERIOD_OPTIONS, BUDGET_WARNING_PERCENT } from '../constants'
+import { BUDGET_PERIOD_OPTIONS } from '../constants'
 import type { BudgetFormErrors, BudgetFormValues, BudgetPeriod } from '../types'
 
 /** Same ceiling as transaction amounts: NUMERIC(12, 2). */
@@ -13,7 +13,7 @@ export function createEmptyBudgetForm(): BudgetFormValues {
     category: '',
     limit: '',
     period: 'monthly',
-    // Empty shows "Choose an alert level"; saving without one uses BUDGET_WARNING_PERCENT
+    // Empty shows "Choose an alert level"; saving without one uses the default level
     alertPercent: '',
     rollover: true,
   }
@@ -53,13 +53,16 @@ export function validateBudgetForm(values: BudgetFormValues): BudgetFormErrors {
   return errors
 }
 
-/** The form's values as a budget to save. Call only once `validateBudgetForm` passes. */
-export function toNewBudget(values: BudgetFormValues): NewBudget {
+/**
+ * The form's values as a budget to save, with the default alert level if none was picked.
+ * Call only once `validateBudgetForm` passes.
+ */
+export function toNewBudget(values: BudgetFormValues, defaultAlertPercent: number): NewBudget {
   return {
     category: values.category.trim(),
     limit: parseAmount(values.limit) ?? 0,
     period: values.period,
-    alertPercent: parseAlertPercent(values.alertPercent) ?? BUDGET_WARNING_PERCENT,
+    alertPercent: parseAlertPercent(values.alertPercent) ?? defaultAlertPercent,
     rollover: values.rollover,
   }
 }
