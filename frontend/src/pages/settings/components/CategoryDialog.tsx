@@ -6,18 +6,12 @@ import { Field } from '../../../components/ui/Field'
 import { Input } from '../../../components/ui/Input'
 import { RadioGroup } from '../../../components/ui/RadioGroup'
 import { cn } from '../../../lib/cn'
-import { getApiErrorMessage, getApiFieldErrors } from '../../../services/apiError'
+import { getApiErrorMessage, getApiFieldErrors, isConflictError } from '../../../services/apiError'
 import { useCreateCategoryMutation, useUpdateCategoryMutation } from '../../../services/categoriesApi'
 import type { Category, CategoryColor, CategoryType } from '../../../types/category'
 import { CATEGORY_COLOURS, CATEGORY_TYPE_OPTIONS, getCategoryColour } from '../constants'
 import type { CategoryColour } from '../types'
 import { validateCategoryName } from '../utils/categoryForm'
-
-const CONFLICT_STATUS = 409
-
-function isConflict(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'status' in error && error.status === CONFLICT_STATUS
-}
 
 interface ColourPickerProps {
   labelledBy: string
@@ -127,7 +121,7 @@ function CategoryForm({ category, existingNames, onSaved, onClose }: CategoryFor
       onSaved(saved)
     } catch (apiError) {
       // Someone saved the same name first, for example in another tab.
-      if (isConflict(apiError)) {
+      if (isConflictError(apiError)) {
         showNameError(getApiErrorMessage(apiError))
         return
       }
