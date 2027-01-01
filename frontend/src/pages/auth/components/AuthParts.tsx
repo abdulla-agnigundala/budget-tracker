@@ -61,20 +61,31 @@ export function GoogleOption({ label, onClick }: { label: string; onClick: () =>
   )
 }
 
+export interface Notice {
+  /** "error" when sending the form failed, "info" for anything else. */
+  tone: 'info' | 'error'
+  message: string
+}
+
 /** A message about the whole form, read out and scrolled into view when it appears. */
-export function FormNotice({ message }: { message: string | null }) {
+export function FormNotice({ notice }: { notice: Notice | null }) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (message) ref.current?.scrollIntoView({ block: 'nearest' })
-  }, [message])
+    if (notice) ref.current?.scrollIntoView({ block: 'nearest' })
+  }, [notice])
 
   return (
     <div ref={ref} role="status">
-      {message && (
-        <p className="mb-5 flex items-start gap-2 rounded-control bg-warning-bg px-3.5 py-3 text-helper text-warning-text">
+      {notice && (
+        <p
+          className={cn(
+            'mb-5 flex items-start gap-2 rounded-control px-3.5 py-3 text-helper',
+            notice.tone === 'error' ? 'bg-danger-bg text-danger-text' : 'bg-warning-bg text-warning-text',
+          )}
+        >
           <AlertCircleIcon className="mt-0.5 size-4 shrink-0" strokeWidth={2} />
-          {message}
+          {notice.message}
         </p>
       )}
     </div>

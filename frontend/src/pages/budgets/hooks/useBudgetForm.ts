@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { getApiErrorMessage, getApiFieldErrors } from '../../../services/apiError'
+import { getApiErrorMessage, getApiFieldErrors, isConflictError } from '../../../services/apiError'
 import { useCreateBudgetMutation } from '../../../services/budgetsApi'
 import type { Budget } from '../../../types/budget'
 import type { BudgetFormErrors, BudgetFormValues } from '../types'
@@ -16,12 +16,6 @@ export type SetBudgetFormValue = <K extends keyof BudgetFormValues>(
   key: K,
   value: BudgetFormValues[K],
 ) => void
-
-const CONFLICT_STATUS = 409
-
-function isConflict(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'status' in error && error.status === CONFLICT_STATUS
-}
 
 /**
  * State and submit logic for the Set a budget form. Checks the values in the browser
@@ -90,7 +84,7 @@ export function useBudgetForm(budgets: readonly Budget[], defaultAlertPercent: n
       setSavedBudget(saved)
     } catch (error) {
       // Someone else (another tab) saved the same budget first.
-      if (isConflict(error)) {
+      if (isConflictError(error)) {
         showErrors({ category: getApiErrorMessage(error) })
         return
       }
