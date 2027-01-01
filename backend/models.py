@@ -3,9 +3,48 @@ from uuid import UUID
 
 from typing import Annotated, Generic, Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints, field_validator
 
 T = TypeVar("T")
+
+
+class UserCreate(BaseModel):
+    """Fields the client sends when signing up."""
+
+    full_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    email: str
+    password: SecretStr = Field(min_length=8, max_length=128)
+    currency: Literal["INR", "USD", "EUR", "GBP"] = "INR"
+
+    # The same rule as the sign-up screen, for anyone calling the API directly
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, value: SecretStr) -> SecretStr:
+        password = value.get_secret_value()
+        if not any(c.isdigit() for c in password):
+            raise ValueError("Add a number.")
+        if all(c.isalnum() or c.isspace() for c in password):
+            raise ValueError("Add a symbol.")
+        return value
+
+
+class UserLogin(BaseModel):
+    """Fields the client sends when signing in."""
+
+    email: str
+    # No minimum: a short password is simply wrong
+    password: SecretStr = Field(max_length=128)
+
+
+class User(BaseModel):
+    """A stored user, as the API returns it. Never includes the password."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    full_name: str
+    email: str
+    currency: str
 
 
 class TransactionCreate(BaseModel):

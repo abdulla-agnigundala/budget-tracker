@@ -4,3 +4,4 @@ SQLAlchemy==2.1.10
 psycopg2-binary==2.9.13
 pydantic==2.14.4
 httpx==0.29.0  # for FastAPI's TestClient
+pwdlib[argon2]==0.4.2  # password hashing
