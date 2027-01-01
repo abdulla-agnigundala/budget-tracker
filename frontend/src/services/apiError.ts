@@ -40,6 +40,16 @@ export function getApiErrorMessage(error: unknown): string {
   return isSerializedError(error) && error.message ? error.message : FALLBACK_ERROR_MESSAGE
 }
 
+const CONFLICT_STATUS = 409
+
+/** Whether the API refused because the thing already exists, such as a duplicate name or email. */
+export function isConflictError(error: unknown): boolean {
+  return isFetchBaseQueryError(error) && error.status === CONFLICT_STATUS
+}
+
+/** Pydantic puts this before the message of the API's own checks. */
+const VALUE_ERROR_PREFIX = /^Value error, /
+
 function isApiFieldError(value: unknown): value is ApiFieldError {
   return (
     typeof value === 'object' &&
@@ -63,7 +73,7 @@ export function getApiFieldErrors(error: unknown): Record<string, string> {
 
   const fieldErrors: Record<string, string> = {}
   for (const item of data) {
-    if (isApiFieldError(item) && !(item.field in fieldErrors)) fieldErrors[item.field] = item.message
+    if (isApiFieldError(item) && !(item.field in fieldErrors)) fieldErrors[item.field] = item.message.replace(VALUE_ERROR_PREFIX, '')
   }
   return fieldErrors
 }

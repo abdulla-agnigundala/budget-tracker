@@ -7,7 +7,7 @@ import { ROUTES } from '../../constants/routes'
 import { todayIsoDate } from '../../lib/date'
 import { formatMonthYear } from '../../lib/format'
 import { useGetAlertsQuery } from '../../services/alertsApi'
-import { getApiErrorMessage } from '../../services/apiError'
+import { getApiErrorMessage, isConflictError } from '../../services/apiError'
 import { useGetBudgetsQuery } from '../../services/budgetsApi'
 import { useCreateCategoryMutation, useGetCategoriesQuery } from '../../services/categoriesApi'
 import { useGetTransactionsQuery } from '../../services/transactionsApi'
@@ -30,11 +30,6 @@ const NO_BUDGETS: readonly Budget[] = []
 const NO_TRANSACTIONS: readonly Transaction[] = []
 const NO_CATEGORIES: readonly Category[] = []
 const NO_ALERTS: readonly Alert[] = []
-const CONFLICT_STATUS = 409
-
-function isConflict(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'status' in error && error.status === CONFLICT_STATUS
-}
 
 export default function BudgetsPage() {
   const budgetsQuery = useGetBudgetsQuery()
@@ -90,7 +85,7 @@ export default function BudgetsPage() {
       return true
     } catch (error) {
       // Saved meanwhile (another tab): it's on the server, so reload the list and pick it.
-      if (isConflict(error)) {
+      if (isConflictError(error)) {
         const { data = [] } = await categoriesQuery.refetch()
         const match = data.find((category) => category.name.toLowerCase() === name.toLowerCase())
         const existingName = match?.name ?? name
