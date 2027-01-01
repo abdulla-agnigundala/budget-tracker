@@ -79,3 +79,30 @@ def set_default_alert(alert_id: UUID, db: Session = Depends(get_db)):
         isError=False,
         data=Alert.model_validate(alert),
     )
+
+
+@router.delete("/alert/{alert_id}", response_model=ApiResponse[Alert])
+def delete_alert(alert_id: UUID, db: Session = Depends(get_db)):
+    alert = db.get(AlertDB, alert_id)
+    if alert is None:
+        raise HTTPException(status_code=404, detail="Alert not found")
+
+    # Budgets without their own level use the default, so it has to stay
+    if alert.is_default:
+        raise HTTPException(
+            status_code=409,
+            detail=f"{alert.percent}% is the default. Make another level the default first.",
+        )
+
+    # Built before deleting: the row can't be read once it's gone
+    deleted_alert = Alert.model_validate(alert)
+
+    db.delete(alert)
+    db.commit()
+
+    return ApiResponse(
+        status="success",
+        message=f"{deleted_alert.percent}% alert deleted successfully",
+        isError=False,
+        data=deleted_alert,
+    )
