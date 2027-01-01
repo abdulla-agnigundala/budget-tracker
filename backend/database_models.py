@@ -11,6 +11,27 @@ class Base(DeclarativeBase):
     pass
 
 
+class UserDB(Base):
+    """Database table for user accounts."""
+
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    full_name: Mapped[str] = mapped_column(String, nullable=False)
+    # Saved in lowercase, so the same address can't sign up twice
+    email: Mapped[str] = mapped_column(String, nullable=False, unique=True)
+    # The hash, never the password itself
+    password_hash: Mapped[str] = mapped_column(String, nullable=False)
+    # Currency code, e.g. "INR"
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, server_default="INR")
+    created_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+
 class TransactionDB(Base):
     """Database table for income and expense transactions."""
 
