@@ -39,7 +39,18 @@ export const alertsApi = baseApi.injectEndpoints({
       },
       invalidatesTags: [ALERTS_LIST_TAG],
     }),
+
+    /** DELETE /alert/{id}: removes an alert level. A 409 means it is the default, which has to stay. */
+    deleteAlert: build.mutation<void, string>({
+      query: (id) => ({ url: `/alert/${id}`, method: 'DELETE' }),
+      invalidatesTags: (_result, _error, id) => [{ type: API_TAGS.alert, id }, ALERTS_LIST_TAG],
+    }),
   }),
 })
 
-export const { useGetAlertsQuery, useCreateAlertMutation, useSetDefaultAlertMutation } = alertsApi
+export const {
+  useGetAlertsQuery,
+  useCreateAlertMutation,
+  useSetDefaultAlertMutation,
+  useDeleteAlertMutation,
+} = alertsApi
