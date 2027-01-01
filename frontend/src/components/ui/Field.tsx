@@ -20,6 +20,8 @@ interface FieldProps {
    * that the group names itself with (aria-labelledby) instead of a <label>.
    */
   group?: boolean
+  /** A link or button at the far end of the label's row, such as "Forgot password?". */
+  labelAction?: ReactNode
   className?: string
 }
 
@@ -33,6 +35,7 @@ export function Field({
   error,
   optional = false,
   group = false,
+  labelAction,
   className,
 }: FieldProps) {
   const id = useId()
@@ -48,16 +51,25 @@ export function Field({
     </>
   )
 
+  const labelElement = group ? (
+    <span id={labelId} className={LABEL_CLASSES}>
+      {labelContent}
+    </span>
+  ) : (
+    <label id={labelId} htmlFor={id} className={LABEL_CLASSES}>
+      {labelContent}
+    </label>
+  )
+
   return (
     <div className={className}>
-      {group ? (
-        <span id={labelId} className={LABEL_CLASSES}>
-          {labelContent}
-        </span>
+      {labelAction ? (
+        <div className="flex items-baseline justify-between gap-3">
+          {labelElement}
+          <span className="text-helper font-medium">{labelAction}</span>
+        </div>
       ) : (
-        <label id={labelId} htmlFor={id} className={LABEL_CLASSES}>
-          {labelContent}
-        </label>
+        labelElement
       )}
       {children(id, labelId, describedBy)}
       {hint && (
