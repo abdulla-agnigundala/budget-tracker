@@ -127,6 +127,7 @@ The backend only accepts browser requests from `http://localhost:5173` and `http
 | GET | `/alerts` | List alert levels, lowest first |
 | POST | `/alert` | Add an alert level, a whole percentage from 1 to 100 |
 | PATCH | `/alert/default/{alert_id}` | Make an alert level the default |
+| DELETE | `/alert/{alert_id}` | Delete an alert level, unless it is the default |
 
 Every response has the same shape:
 

@@ -10,6 +10,7 @@ import { getApiErrorMessage } from '../../../services/apiError'
 import type { Alert } from '../../../types/alert'
 import { SectionError } from '../../dashboard/components/SectionError'
 import { validateAlertPercent } from '../utils/alertForm'
+import { DeleteAlertDialog } from './DeleteAlertDialog'
 import { SettingsCard } from './SettingsCard'
 
 const SKELETON_ROWS = 3
@@ -19,9 +20,10 @@ interface AlertLevelRowProps {
   /** A new default is being saved, so another can't be chosen yet. */
   isChangingDefault: boolean
   onMakeDefault: (alert: Alert) => void
+  onDelete: (alert: Alert) => void
 }
 
-function AlertLevelRow({ alert, isChangingDefault, onMakeDefault }: AlertLevelRowProps) {
+function AlertLevelRow({ alert, isChangingDefault, onMakeDefault, onDelete }: AlertLevelRowProps) {
   const { percent, isDefault } = alert
   return (
     <li className="flex items-center gap-3 py-4 last:pb-0">
@@ -46,14 +48,14 @@ function AlertLevelRow({ alert, isChangingDefault, onMakeDefault }: AlertLevelRo
             Make default
           </Button>
         )}
-        {/* The default can't be deleted: budgets without their own level rely on it.
-            Deleting the others is UI only for now: the API can't remove a level yet. */}
+        {/* The default can't be deleted: budgets without their own level rely on it */}
         <IconButton
           icon={TrashIcon}
           label={isDefault ? 'The default level can’t be deleted' : `Delete ${percent}% of limit`}
           tone={isDefault ? 'neutral' : 'danger'}
           disabled={isDefault}
           className="disabled:opacity-40"
+          onClick={() => onDelete(alert)}
         />
       </div>
     </li>
@@ -156,8 +158,9 @@ function AlertLevelsLoading() {
 }
 
 /**
- * The levels a budget can alert at (GET /alerts). Add level saves a new one (POST /alert), and
- * Make default chooses the one used by budgets without their own (PATCH /alert/default/{id}).
+ * The levels a budget can alert at (GET /alerts). Add level saves a new one (POST /alert), Make
+ * default chooses the one used by budgets without their own (PATCH /alert/default/{id}), and the
+ * bin deletes one (DELETE /alert/{id}).
  */
 export function AlertLevelsSection({ id }: { id: string }) {
   const alertsQuery = useGetAlertsQuery()
@@ -165,6 +168,7 @@ export function AlertLevelsSection({ id }: { id: string }) {
   const [setDefaultAlert, { isLoading: isChangingDefault }] = useSetDefaultAlertMutation()
   const { showToast } = useToast()
   const [isAdding, setIsAdding] = useState(false)
+  const [deletingAlert, setDeletingAlert] = useState<Alert | null>(null)
 
   const handleAdded = (alert: Alert) => {
     setIsAdding(false)
@@ -178,6 +182,11 @@ export function AlertLevelsSection({ id }: { id: string }) {
     } catch (error) {
       showToast({ tone: 'error', title: 'Couldn’t change the default.', message: getApiErrorMessage(error) })
     }
+  }
+
+  const handleDeleted = (alert: Alert) => {
+    setDeletingAlert(null)
+    showToast({ tone: 'success', title: 'Deleted.', message: `${alert.percent}% alert level removed.` })
   }
 
   const renderBody = () => {
@@ -208,6 +217,7 @@ export function AlertLevelsSection({ id }: { id: string }) {
             alert={alert}
             isChangingDefault={isChangingDefault}
             onMakeDefault={(chosen) => void handleMakeDefault(chosen)}
+            onDelete={setDeletingAlert}
           />
         ))}
         {isAdding && (
@@ -239,6 +249,7 @@ export function AlertLevelsSection({ id }: { id: string }) {
       }
     >
       {renderBody()}
+      <DeleteAlertDialog alert={deletingAlert} onDeleted={handleDeleted} onClose={() => setDeletingAlert(null)} />
     </SettingsCard>
   )
 }

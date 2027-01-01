@@ -4,7 +4,7 @@ import type { CategoryColour, NotificationSetting, SettingsSectionId } from './t
 
 /**
  * Categories are loaded, added, edited and deleted through the API, and alert levels are
- * loaded, added and made the default. The profile, notifications and security sections are still UI only: these values stand in until the backend supports them.
+ * loaded, added, deleted and made the default. The profile, notifications and security sections are still UI only: these values stand in until the backend supports them.
  */
 
 /** The sections in the side menu, in page order. */
