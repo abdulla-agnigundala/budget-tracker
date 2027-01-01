@@ -3,12 +3,12 @@ import { Button } from '../../../components/ui/Button'
 import { Field } from '../../../components/ui/Field'
 import { Input } from '../../../components/ui/Input'
 import { Select } from '../../../components/ui/Select'
-import { CURRENCY_OPTIONS } from '../constants'
+import { CURRENCY_OPTIONS, DEFAULT_CURRENCY } from '../../../constants/currencies'
 import { SettingsCard } from './SettingsCard'
 
 /** Name, email and currency. UI only: Save changes doesn't save anything yet. */
 export function ProfileSection({ id }: { id: string }) {
-  const [currency, setCurrency] = useState('INR')
+  const [currency, setCurrency] = useState(DEFAULT_CURRENCY)
 
   return (
     <SettingsCard id={id} title="Profile & preferences" clip={false}>

@@ -16,13 +16,6 @@ export const SETTINGS_SECTIONS: readonly { id: SettingsSectionId; label: string 
   { id: 'security', label: 'Security & data' },
 ]
 
-export const CURRENCY_OPTIONS: readonly SelectOption[] = [
-  { value: 'INR', label: '₹ Indian rupee (INR)' },
-  { value: 'USD', label: '$ US dollar (USD)' },
-  { value: 'EUR', label: '€ Euro (EUR)' },
-  { value: 'GBP', label: '£ British pound (GBP)' },
-]
-
 export const NOTIFICATION_SETTINGS: readonly NotificationSetting[] = [
   {
     id: 'budget-alerts',

@@ -8,6 +8,9 @@ const AddTransactionPage = lazy(() => import('../pages/transactions/AddTransacti
 const BudgetsPage = lazy(() => import('../pages/budgets/BudgetsPage'))
 const ReportsPage = lazy(() => import('../pages/reports/ReportsPage'))
 const SettingsPage = lazy(() => import('../pages/settings/SettingsPage'))
+const LoginPage = lazy(() => import('../pages/auth/LoginPage'))
+const SignupPage = lazy(() => import('../pages/auth/SignupPage'))
+const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage'))
 
 interface RouteOutletProps {
   routeKey: RouteKey
@@ -28,5 +31,11 @@ export function RouteOutlet({ routeKey }: RouteOutletProps) {
       return <DashboardPage />
     case 'settings':
       return <SettingsPage />
+    case 'login':
+      return <LoginPage />
+    case 'signup':
+      return <SignupPage />
+    case 'forgotPassword':
+      return <ForgotPasswordPage />
   }
 }
