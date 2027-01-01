@@ -26,6 +26,9 @@ export function RouteFallback({ routeKey }: RouteFallbackProps) {
       return <ReportsPageLoading />
     case 'addTransaction':
     case 'settings':
+    case 'login':
+    case 'signup':
+    case 'forgotPassword':
       return <PageLoader />
   }
 }
