@@ -118,6 +118,8 @@ The backend only accepts browser requests from `http://localhost:5173` and `http
 
 | Method | Path | What it does |
 |---|---|---|
+| POST | `/sign-up` | Create a user account |
+| POST | `/login` | Check an email and password (no session yet) |
 | GET | `/transactions` | List transactions |
 | POST | `/transaction` | Add a transaction |
 | GET | `/budgets` | List budgets |
